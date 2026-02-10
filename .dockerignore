@@ -1,0 +1,26 @@
+# Git and IDE
+.git
+.gitignore
+.cursor
+.idea
+.vscode
+
+# Python
+__pycache__
+*.pyc
+*.pyo
+.venv
+venv
+env
+
+# Generated CAD files (not needed in image)
+phase1/output/*.step
+phase1/output/*.stl
+phase2/output/*.step
+phase2/output/*.stl
+
+# Docs and local only
+*.md
+!README.md
+.env
+.env.*

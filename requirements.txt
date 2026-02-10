@@ -1,0 +1,11 @@
+# Text-to-CAD: Phase 2 Dependencies
+# -----------------------------------
+# pythonocc-core is installed via conda (not pip):
+#   conda install -c conda-forge pythonocc-core
+#
+# Pip-installable:
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+
+# Phase 3 (AI-assisted prompts). Optional; only needed if OPENAI_API_KEY is set.
+openai>=1.0.0

@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text-to-CAD</title>
+    <style>
+        /* ============================================================
+           CSS Reset & Variables
+           ============================================================ */
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg-primary: #0f1117;
+            --bg-secondary: #1a1d27;
+            --bg-tertiary: #242836;
+            --bg-hover: #2d3245;
+            --border: #333850;
+            --text-primary: #e4e6ed;
+            --text-secondary: #9398a8;
+            --text-dim: #6b7084;
+            --accent: #6c8cff;
+            --accent-hover: #8aa4ff;
+            --accent-glow: rgba(108, 140, 255, 0.15);
+            --success: #4caf86;
+            --error: #e05555;
+            --radius: 10px;
+            --transition: 0.2s ease;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           Header
+           ============================================================ */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 28px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-secondary);
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: -0.3px;
+        }
+
+        .logo span { color: var(--accent); }
+
+        .badge {
+            font-size: 11px;
+            color: var(--text-dim);
+            background: var(--bg-tertiary);
+            padding: 4px 10px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+        }
+
+        /* ============================================================
+           Main Layout
+           ============================================================ */
+        main {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .panel-left {
+            width: 400px;
+            min-width: 360px;
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-secondary);
+        }
+
+        .panel-right {
+            flex: 1;
+            position: relative;
+            background: var(--bg-primary);
+        }
+
+        /* ============================================================
+           Input Section
+           ============================================================ */
+        .input-section {
+            padding: 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .input-section label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .input-row input {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 16px;
+            font-size: 14px;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color var(--transition);
+        }
+
+        .input-row input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .input-row input::placeholder { color: var(--text-dim); }
+
+        .btn-generate {
+            padding: 12px 24px;
+            background: var(--accent);
+            color: #fff;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn-generate:hover { background: var(--accent-hover); }
+        .btn-generate:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .use-ai-row {
+            margin-top: 12px;
+        }
+
+        .use-ai-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: normal;
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .use-ai-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+        }
+
+        /* ============================================================
+           Example Chips
+           ============================================================ */
+        .examples {
+            padding: 16px 24px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .examples-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-dim);
+            margin-bottom: 10px;
+        }
+
+        .chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .chip {
+            font-size: 12px;
+            padding: 6px 12px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all var(--transition);
+        }
+
+        .chip:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--accent);
+        }
+
+        /* ============================================================
+           Result Panel
+           ============================================================ */
+        .result-section {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .result-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .result-card h3 {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-secondary);
+            margin-bottom: 12px;
+        }
+
+        .shape-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: capitalize;
+            margin-bottom: 8px;
+        }
+
+        .params-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 16px;
+        }
+
+        .param-item {
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .param-item strong {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .download-links {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+        }
+
+        .download-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            background: var(--bg-hover);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all var(--transition);
+        }
+
+        .download-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .download-btn .ext {
+            font-size: 10px;
+            font-weight: 700;
+            background: var(--accent);
+            color: #fff;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .download-btn:hover .ext {
+            background: rgba(255,255,255,0.2);
+        }
+
+        /* Error message */
+        .error-msg {
+            background: rgba(224, 85, 85, 0.1);
+            border: 1px solid var(--error);
+            border-radius: var(--radius);
+            padding: 14px 18px;
+            color: var(--error);
+            font-size: 13px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-dim);
+        }
+
+        .empty-state .icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.3;
+        }
+
+        .empty-state p { font-size: 14px; }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 6px;
+            vertical-align: middle;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============================================================
+           3D Viewer
+           ============================================================ */
+        #viewer-canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .viewer-hint {
+            position: absolute;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            color: var(--text-dim);
+            background: rgba(15, 17, 23, 0.8);
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+
+        .viewer-hint.visible { opacity: 1; }
+
+        .viewer-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            color: var(--text-dim);
+        }
+
+        .viewer-placeholder .big-icon {
+            font-size: 64px;
+            opacity: 0.15;
+            margin-bottom: 16px;
+        }
+
+        .viewer-placeholder p {
+            font-size: 15px;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+    <!-- ============================================================
+         Header
+         ============================================================ -->
+    <header>
+        <div class="logo">Text-to-<span>CAD</span></div>
+        <div class="badge">Phase 2 &middot; 7 Primitives</div>
+    </header>
+
+    <!-- ============================================================
+         Main
+         ============================================================ -->
+    <main>
+        <!-- Left Panel -->
+        <div class="panel-left">
+            <!-- Input -->
+            <div class="input-section">
+                <label>Describe your shape</label>
+                <div class="input-row">
+                    <input
+                        type="text"
+                        id="promptInput"
+                        placeholder="Create a sphere with radius 40 mm"
+                        autocomplete="off"
+                    >
+                    <button class="btn-generate" id="generateBtn" onclick="generate()">
+                        Generate
+                    </button>
+                </div>
+                <div class="use-ai-row" id="useAiRow" style="display: none;">
+                    <label class="use-ai-label">
+                        <input type="checkbox" id="useAiCheckbox">
+                        Use AI — describe in your own words (e.g. &quot;a small cylinder for a pen holder, 30mm tall, 20mm wide&quot;)
+                    </label>
+                </div>
+            </div>
+
+            <!-- Example Chips -->
+            <div class="examples">
+                <div class="examples-label">Try an example</div>
+                <div class="chips" id="chipsContainer"></div>
+            </div>
+
+            <!-- Results -->
+            <div class="result-section" id="resultSection">
+                <div class="empty-state" id="emptyState">
+                    <div class="icon">&#9651;</div>
+                    <p>Type a prompt and click Generate<br>to create a 3D shape</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel: 3D Viewer -->
+        <div class="panel-right">
+            <canvas id="viewer-canvas"></canvas>
+            <div class="viewer-placeholder" id="viewerPlaceholder">
+                <div class="big-icon">&#11042;</div>
+                <p>Your 3D model will appear here</p>
+            </div>
+            <div class="viewer-hint" id="viewerHint">
+                Left-drag to rotate &middot; Scroll to zoom &middot; Right-drag to pan
+            </div>
+        </div>
+    </main>
+
+    <!-- ============================================================
+         Three.js (from CDN)
+         ============================================================ -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+
+        // ============================================================
+        // Three.js Scene Setup
+        // ============================================================
+        const canvas = document.getElementById('viewer-canvas');
+        const container = canvas.parentElement;
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setClearColor(0x0f1117);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.0;
+
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(
+            45,
+            container.clientWidth / container.clientHeight,
+            0.1,
+            10000
+        );
+        camera.position.set(100, 80, 150);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.rotateSpeed = 0.8;
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0x404060, 1.5);
+        scene.add(ambientLight);
+
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 2.0);
+        dirLight1.position.set(100, 200, 150);
+        scene.add(dirLight1);
+
+        const dirLight2 = new THREE.DirectionalLight(0x6c8cff, 0.6);
+        dirLight2.position.set(-100, -50, -100);
+        scene.add(dirLight2);
+
+        // Grid helper
+        const gridHelper = new THREE.GridHelper(300, 30, 0x333850, 0x1e2130);
+        scene.add(gridHelper);
+
+        // Material for models
+        const material = new THREE.MeshPhysicalMaterial({
+            color: 0x6c8cff,
+            metalness: 0.1,
+            roughness: 0.35,
+            clearcoat: 0.3,
+            clearcoatRoughness: 0.25,
+        });
+
+        let currentMesh = null;
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Resize handler
+        window.addEventListener('resize', () => {
+            const w = container.clientWidth;
+            const h = container.clientHeight;
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            renderer.setSize(w, h);
+        });
+
+        // ============================================================
+        // Load STL into the Scene
+        // ============================================================
+        const loader = new STLLoader();
+
+        window.loadSTL = function(url) {
+            // Remove old mesh
+            if (currentMesh) {
+                scene.remove(currentMesh);
+                currentMesh.geometry.dispose();
+                currentMesh = null;
+            }
+
+            loader.load(url, (geometry) => {
+                geometry.computeVertexNormals();
+
+                // Center the geometry
+                geometry.computeBoundingBox();
+                const box = geometry.boundingBox;
+                const center = new THREE.Vector3();
+                box.getCenter(center);
+                geometry.translate(-center.x, -center.y, -center.z);
+
+                // Shift up so it sits on the grid
+                const size = new THREE.Vector3();
+                box.getSize(size);
+                geometry.translate(0, size.y / 2, 0);
+
+                currentMesh = new THREE.Mesh(geometry, material);
+                scene.add(currentMesh);
+
+                // Fit camera
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const dist = maxDim * 2.2;
+                camera.position.set(dist * 0.7, dist * 0.5, dist * 0.8);
+                controls.target.set(0, size.y * 0.3, 0);
+                controls.update();
+
+                // Adjust grid
+                const gridSize = Math.max(300, maxDim * 4);
+                gridHelper.scale.set(gridSize / 300, 1, gridSize / 300);
+
+                // Hide placeholder, show hint
+                document.getElementById('viewerPlaceholder').style.display = 'none';
+                const hint = document.getElementById('viewerHint');
+                hint.classList.add('visible');
+                setTimeout(() => hint.classList.remove('visible'), 4000);
+            });
+        };
+
+        // ============================================================
+        // Load Example Chips
+        // ============================================================
+        async function loadShapes() {
+            try {
+                const res = await fetch('/api/shapes');
+                const shapes = await res.json();
+                const container = document.getElementById('chipsContainer');
+
+                shapes.forEach(s => {
+                    const chip = document.createElement('div');
+                    chip.className = 'chip';
+                    chip.textContent = s.name;
+                    chip.title = s.example;
+                    chip.addEventListener('click', () => {
+                        document.getElementById('promptInput').value = s.example;
+                        generate();
+                    });
+                    container.appendChild(chip);
+                });
+            } catch (e) {
+                console.error('Failed to load shapes:', e);
+            }
+        }
+
+        loadShapes();
+
+        // AI status: show "Use AI" toggle only when backend has OPENAI_API_KEY
+        (async function() {
+            try {
+                const res = await fetch('/api/ai/status');
+                const data = await res.json();
+                if (data.available) {
+                    document.getElementById('useAiRow').style.display = 'block';
+                }
+            } catch (e) {
+                console.warn('AI status check failed:', e);
+            }
+        })();
+
+        // ============================================================
+        // Generate Handler
+        // ============================================================
+        window.generate = async function() {
+            const input = document.getElementById('promptInput');
+            const btn = document.getElementById('generateBtn');
+            const resultSection = document.getElementById('resultSection');
+            const prompt = input.value.trim();
+
+            if (!prompt) return;
+
+            // Loading state
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Generating...';
+            document.getElementById('emptyState')?.remove();
+
+            try {
+                const useAi = document.getElementById('useAiCheckbox')?.checked === true;
+                const res = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt, use_ai: useAi }),
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    resultSection.innerHTML = `
+                        <div class="error-msg">${escapeHtml(data.detail || 'Unknown error')}</div>
+                    `;
+                    return;
+                }
+
+                // Build params HTML
+                const paramsHtml = Object.entries(data.params)
+                    .map(([k, v]) => `
+                        <div class="param-item">
+                            <strong>${v}</strong> ${k.replace(/_/g, ' ')} mm
+                        </div>
+                    `).join('');
+
+                resultSection.innerHTML = `
+                    <div class="result-card">
+                        <h3>Generated Shape</h3>
+                        <div class="shape-name">${escapeHtml(data.shape)}</div>
+                        <div class="params-grid">${paramsHtml}</div>
+                    </div>
+                    <div class="result-card">
+                        <h3>Download Files</h3>
+                        <div class="download-links">
+                            <a href="${data.step_url}" download class="download-btn">
+                                <span class="ext">STEP</span> Download
+                            </a>
+                            <a href="${data.stl_url}" download class="download-btn">
+                                <span class="ext">STL</span> Download
+                            </a>
+                        </div>
+                    </div>
+                `;
+
+                // Load model in viewer
+                window.loadSTL(data.stl_url);
+
+            } catch (err) {
+                resultSection.innerHTML = `
+                    <div class="error-msg">Network error: ${escapeHtml(err.message)}</div>
+                `;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Generate';
+            }
+        };
+
+        // Enter key triggers generate
+        document.getElementById('promptInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') generate();
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
